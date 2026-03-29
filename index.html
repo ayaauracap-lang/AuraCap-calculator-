@@ -1,1 +1,436 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuraCap v2.0 - السيناريو المالي الواقعي</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif; 
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: 0 auto; 
+            background: white; 
+            border-radius: 20px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1); 
+            overflow: hidden; 
+        }
+        .header { 
+            background: linear-gradient(45deg, #00d4aa, #00b894); 
+            color: white; 
+            padding: 30px; 
+            text-align: center; 
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .content { padding: 30px; }
+        .section { 
+            margin-bottom: 40px; 
+            background: #f8f9fa; 
+            padding: 25px; 
+            border-radius: 15px; 
+            border-right: 5px solid #00b894; 
+        }
+        .section h2 { 
+            color: #1e3c72; 
+            margin-bottom: 20px; 
+            font-size: 1.5em; 
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 20px 0; 
+            background: white; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08); 
+        }
+        th, td { 
+            padding: 15px; 
+            text-align: right; 
+            border-bottom: 1px solid #eee; 
+        }
+        th { 
+            background: linear-gradient(45deg, #00b894, #00d4aa); 
+            color: white; 
+            font-weight: 600; 
+        }
+        tr:nth-child(even) { background: #f8f9ff; }
+        tr:hover { 
+            background: #e3f7f5; 
+            transform: scale(1.01); 
+            transition: all 0.2s; 
+        }
+        .controls { 
+            display: flex; 
+            gap: 15px; 
+            flex-wrap: wrap; 
+            margin: 20px 0; 
+        }
+        .control-group { 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .control-group label { 
+            font-weight: 600; 
+            color: #1e3c72; 
+            margin-bottom: 5px; 
+        }
+        .control-group input { 
+            padding: 10px; 
+            border: 2px solid #ddd; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            transition: border-color 0.3s; 
+            width: 120px;
+        }
+        .control-group input:focus { 
+            outline: none; 
+            border-color: #00b894; 
+            box-shadow: 0 0 10px rgba(0,184,148,0.3); 
+        }
+        .metric { 
+            display: inline-block; 
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52); 
+            color: white; 
+            padding: 15px 25px; 
+            border-radius: 50px; 
+            margin: 10px; 
+            font-size: 1.2em; 
+            font-weight: bold; 
+            box-shadow: 0 5px 15px rgba(255,107,107,0.4); 
+        }
+        .metric.positive { 
+            background: linear-gradient(45deg, #00d4aa, #00b894); 
+            box-shadow: 0 5px 15px rgba(0,184,148,0.4); 
+        }
+        .chart-container {
+            position: relative; 
+            height: 400px; 
+            margin: 20px 0; 
+        }
+        .btn { 
+            background: linear-gradient(45deg, #00b894, #00d4aa); 
+            color: white; 
+            border: none; 
+            padding: 12px 30px; 
+            border-radius: 25px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            transition: all 0.3s; 
+            margin: 10px; 
+        }
+        .btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 10px 25px rgba(0,184,148,0.4); 
+        }
+        @media (max-width: 768px) { 
+            .controls { flex-direction: column; } 
+            table { font-size: 12px; } 
+            th, td { padding: 8px; }
+            .control-group input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 AuraCap v2.0</h1>
+            <p>السيناريو المالي الواقعي البديل — محاكي تفاعلي</p>
+        </div>
+        
+        <div class="content">
+            <!-- المتحكمات -->
+            <div class="section">
+                <h2>⚙️ المتغيرات القابلة للتعديل</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <label>سعر أرصدة CDR ($/طن)</label>
+                        <input type="number" id="cdrPrice" value="300" min="100" max="2000" step="50">
+                    </div>
+                    <div class="control-group">
+                        <label>سعر H₂ ($/كغم)</label>
+                        <input type="number" id="h2Price" value="4" min="2" max="10" step="0.5">
+                    </div>
+                    <div class="control-group">
+                        <label>تكلفة الكهرباء ($/كيلووات ساعة)</label>
+                        <input type="number" id="elecCost" value="0.05" min="0.01" max="0.15" step="0.005">
+                    </div>
+                    <div class="control-group">
+                        <label>عدد السنوات</label>
+                        <input type="number" id="years" value="5" min="1" max="10">
+                    </div>
+                    <button class="btn" onclick="calculate()">🔄 حساب السيناريو</button>
+                    <button class="btn" onclick="reset()">↺ إعادة تعيين</button>
+                </div>
+            </div>
+
+            <!-- المؤشرات الرئيسية -->
+            <div class="section">
+                <h2>📈 المؤشرات المالية الرئيسية</h2>
+                <div id="metrics"></div>
+            </div>
+
+            <!-- الرسم البياني الرئيسي -->
+            <div class="section">
+                <h2>💰 التدفقات النقدية (FCF)</h2>
+                <div class="chart-container">
+                    <canvas id="cashFlowChart"></canvas>
+                </div>
+            </div>
+
+            <!-- جدول التدفقات النقدية -->
+            <div class="section">
+                <h2>📋 التدفقات النقدية التفصيلية</h2>
+                <div id="cashFlowTable"></div>
+            </div>
+
+            <!-- تحليل الحساسية -->
+            <div class="section">
+                <h2>🎯 تحليل الحساسية</h2>
+                <div class="chart-container">
+                    <canvas id="sensitivityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // البيانات الأساسية
+        const baseData = {
+            units: [1, 3, 6, 10, 15],
+            capex: [1100000, 2000000, 2000000, 2500000, 1500000],
+            co2Capture: 165, // طن/سنة للوحدة
+            h2Production: 33, // طن/سنة للوحدة  
+            caco3Production: 375, // طن/سنة للوحدة
+            elecConsumption: 2112000, // كيلووات ساعة/سنة للوحدة
+            opexFixed: 128000, // بالدولار للوحدة
+            caco3Price: 80
+        };
+
+        let charts = {};
+
+        function calculateNPV(cashflows, rate = 0.10) {
+            return cashflows.reduce((acc, cf, i) => acc + cf / Math.pow(1 + rate, i + 1), 0);
+        }
+
+        function calculateIRR(cashflows) {
+            let irr = 0.10;
+            for(let i = 0; i < 20; i++) {
+                const npv = calculateNPV(cashflows, irr);
+                irr -= npv / 1000000 * 0.01;
+                if(Math.abs(npv) < 1000) break;
+            }
+            return Math.max(0, irr * 100);
+        }
+
+        function calculate() {
+            const cdrPrice = parseFloat(document.getElementById('cdrPrice').value);
+            const h2Price = parseFloat(document.getElementById('h2Price').value);
+            const elecCost = parseFloat(document.getElementById('elecCost').value);
+            const years = Math.min(parseInt(document.getElementById('years').value), 10);
+
+            // حساب الإيرادات والتكاليف
+            const revenues = baseData.units.slice(0, years).map((units) => {
+                const totalRev = units * (
+                    baseData.co2Capture * cdrPrice +
+                    baseData.h2Production * 1000 * h2Price + // تحويل طن إلى كغم
+                    baseData.caco3Production * baseData.caco3Price
+                );
+                return Math.round(totalRev);
+            });
+
+            const opex = baseData.units.slice(0, years).map((units) => {
+                const elecCostUnit = baseData.elecConsumption * elecCost;
+                return Math.round(units * (elecCostUnit + baseData.opexFixed));
+            });
+
+            const ebitda = revenues.map((rev, i) => rev - opex[i]);
+            const fcf = ebitda.map((eb, i) => eb - (baseData.capex[i] || 0));
+            const cumulativeFCF = fcf.reduce((acc, val, i) => {
+                acc[i] = i === 0 ? val : acc[i-1] + val;
+                return acc;
+            }, []);
+
+            // تحديث المؤشرات
+            const totalCAPEX = baseData.capex.slice(0, years).reduce((a, b) => a + b, 0);
+            const irr = calculateIRR([-totalCAPEX, ...fcf.slice(1)]);
+            
+            updateMetrics(cumulativeFCF[cumulativeFCF.length-1], ebitda[0], irr, totalCAPEX);
+            
+            // تحديث الجدول
+            updateCashFlowTable(revenues, opex, ebitda, fcf, cumulativeFCF, years);
+            
+            // تحديث الرسوم البيانية
+            updateCharts(revenues, opex, ebitda, fcf, cumulativeFCF, years);
+        }
+
+        function updateMetrics(totalFCF, year1EBITDA, irr, totalCAPEX) {
+            const metricsDiv = document.getElementById('metrics');
+            metricsDiv.innerHTML = `
+                <div class="metric ${totalFCF >= 0 ? 'positive' : ''}">FCF تراكمي: ${formatCurrency(totalFCF)}</div>
+                <div class="metric ${year1EBITDA >= 0 ? 'positive' : ''}">EBITDA سنة 1: ${formatCurrency(year1EBITDA)}</div>
+                <div class="metric ${irr >= 10 ? 'positive' : ''}">IRR: ${irr.toFixed(1)}%</div>
+                <div class="metric">CAPEX مطلوب: ${formatCurrency(totalCAPEX)}</div>
+            `;
+        }
+
+        function updateCashFlowTable(revenues, opex, ebitda, fcf, cumulative, years) {
+            const yearLabels = ['2025', '2026', '2027', '2028', '2029', '2030', '2031', '2032', '2033', '2034'];
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>السنة</th><th>الوحدات</th><th>الإيرادات</th><th>OPEX</th><th>EBITDA</th><th>CAPEX</th><th>FCF</th><th>تراكمي</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            baseData.units.slice(0, years).forEach((units, i) => {
+                tableHTML += `
+                    <tr>
+                        <td>${yearLabels[i]}</td>
+                        <td>${units}</td>
+                        <td>${formatCurrency(revenues[i])}</td>
+                        <td>${formatCurrency(opex[i])}</td>
+                        <td>${formatCurrency(ebitda[i])}</td>
+                        <td>${formatCurrency(baseData.capex[i] || 0)}</td>
+                        <td>${formatCurrency(fcf[i])}</td>
+                        <td>${formatCurrency(cumulative[i])}</td>
+                    </tr>
+                `;
+            });
+            tableHTML += '</tbody></table>';
+            document.getElementById('cashFlowTable').innerHTML = tableHTML;
+        }
+
+        function updateCharts(revenues, opex, ebitda, fcf, cumulative, years) {
+            const yearLabels = ['2025', '2026', '2027', '2028', '2029'].slice(0, years);
+            
+            // تدمير الرسوم البيانية القديمة
+            Object.values(charts).forEach(chart => chart.destroy());
+
+            // رسم بياني التدفقات النقدية
+            const ctx1 = document.getElementById('cashFlowChart').getContext('2d');
+            charts.cashFlow = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: yearLabels,
+                    datasets: [{
+                        label: 'الإيرادات', 
+                        data: revenues.slice(0, years), 
+                        backgroundColor: '#00d4aa', 
+                        yAxisID: 'y',
+                        borderRadius: 5
+                    }, {
+                        label: 'OPEX', 
+                        data: opex.slice(0, years), 
+                        backgroundColor: '#ff6b6b', 
+                        yAxisID: 'y',
+                        borderRadius: 5
+                    }, {
+                        label: 'FCF', 
+                        data: fcf.slice(0, years), 
+                        type: 'line', 
+                        borderColor: '#1e3c72', 
+                        backgroundColor: '#1e3c72',
+                        yAxisID: 'y1', 
+                        tension: 0.4,
+                        fill: false,
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { 
+                            position: 'right', 
+                            title: { display: true, text: 'دولار $' }, 
+                            grid: { drawOnChartArea: false },
+                            ticks: { callback: value => formatCurrency(value) }
+                        },
+                        y1: { 
+                            position: 'left', 
+                            title: { display: true, text: 'دولار $ (FCF)' }, 
+                            grid: { drawOnChartArea: true }
+                        }
+                    },
+                    plugins: { 
+                        legend: { position: 'top' },
+                        title: { display: true, text: 'التدفقات النقدية عبر السنوات' }
+                    }
+                }
+            });
+
+            // رسم بياني الحساسية (سعر CDR)
+            const ctx2 = document.getElementById('sensitivityChart').getContext('2d');
+            const sensitivityPrices = [200, 300, 400, 500, 600, 800];
+            const sensitivityNPV = sensitivityPrices.map(price => {
+                const sensRev = baseData.units.map(u => u * (baseData.co2Capture * price + baseData.h2Production * 1000 * 4 + baseData.caco3Production * 80));
+                const sensOpex = baseData.units.map(u => u * (baseData.elecConsumption * 0.05 + baseData.opexFixed));
+                const sensEbitda = sensRev.map((r, i) => r - sensOpex[i]);
+                const sensFcf = sensEbitda.map((e, i) => e - (baseData.capex[i] || 0));
+                return calculateNPV([-baseData.capex.reduce((a,b)=>a+b,0), ...sensFcf.slice(1)]);
+            });
+
+            charts.sensitivity = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: sensitivityPrices,
+                    datasets: [{
+                        label: 'NPV @ 10%', 
+                        data: sensitivityNPV, 
+                        borderColor: '#00b894',
+                        backgroundColor: 'rgba(0,184,148,0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { title: { display: true, text: 'سعر أرصدة CDR ($/طن)' } },
+                        y: { title: { display: true, text: 'NPV (دولار $)' }, ticks: { callback: value => formatCurrency(value) } }
+                    },
+                    plugins: { 
+                        title: { display: true, text: 'تأثير سعر أرصدة CDR على القيمة الحالية الصافية' }
+                    }
+                }
+            });
+        }
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('en-US', { 
+                style: 'currency', 
+                currency: 'USD', 
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0 
+            }).format(num);
+        }
+
+        function reset() {
+            document.getElementById('cdrPrice').value = 300;
+            document.getElementById('h2Price').value = 4;
+            document.getElementById('elecCost').value = 0.05;
+            document.getElementById('years').value = 5;
+            calculate();
+        }
+
+        // الحساب الأولي عند التحميل
+        window.onload = () => {
+            calculate();
+        };
+    </script>
+</body>
+</html>
